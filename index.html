@@ -3,9 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Highway Sprint</title>
+<title>Highway Sprint 3D - Play Free Online Racing Game</title>
+<meta name="description" content="Highway Sprint: a free 3D car racing game with online play. Play or install it on your phone or laptop.">
 <link rel="manifest" href="manifest.json">
-<meta name="claude:search" content="A simple 3D racing game. Steer a red car against three computer cars on a straight three-lane highway with guardrails and lit street lamps, under a late evening sky that reflects in the cars, with city buildings on both sides. Play with arrow keys or touch buttons.">
+<link rel="icon" type="image/png" href="icon-192.png" sizes="192x192">
+
+<!-- Preview image & info for Google and link sharing -->
+<meta property="og:title" content="Highway Sprint 3D">
+<meta property="og:description" content="Play Highway Sprint 3D online for free! Race with no downloads required.">
+<meta property="og:image" content="https://26627-boop.github.io/highway-sprint/icon-192.png">
+
 <style>
 :root{color-scheme:dark;--ink:#f7f4ed;--muted:#a8adb5;--line:rgba(255,255,255,.14);--amber:#f4bd35;--red:#e94d32;--cyan:#2fe6ff;--lime:#9be32b}
 *{box-sizing:border-box}
@@ -215,12 +222,6 @@ body.in-menu #cam-btn,body.in-menu #cockpit{display:none}
 #touch .gas{height:106px;border-color:#8fd61c}
 #touch .pedal.on{background:var(--amber);color:#111820;text-shadow:none;transform:translateY(4px);box-shadow:0 1px 0 #000a}
 @media (pointer:coarse){#touch #horn{bottom:122px}#fx{bottom:calc(208px + env(safe-area-inset-bottom,0px));right:14px}}
-/* horn button for mouse players too */
-@media (pointer:fine){
-  body:not(.in-menu) #touch{display:flex;pointer-events:none}
-  #touch>div{display:none}
-  #touch #horn{pointer-events:auto;right:20px;bottom:64px;cursor:pointer}
-}
 </style>
 </head>
 <body>
@@ -1596,8 +1597,6 @@ for (const id of ['go','again','resume','btn-next-lvl','restart']) {   // and ag
   const b = document.getElementById(id);
   if (b) b.addEventListener('click', goFullScreen);
 }
-// a mouse can slide off the horn while held down, so stop the sound then
-for (const n of ['pointerleave','blur']) $('horn').addEventListener(n, () => { keys.horn = false; $('horn').classList.remove('on'); });
 </script>
 </body>
 </html>

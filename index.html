@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="en">
 <head>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="description" content="Highway Sprint: a free 3D car racing game with online play. Play or install it on your phone or laptop.">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Highway Sprint</title>
@@ -197,6 +200,24 @@ body.in-menu #cam-btn,body.in-menu #cockpit{display:none}
 #wheel::before,#wheel::after{content:'';position:absolute;background:#1d222b}
 #wheel::before{left:0;right:0;top:46%;height:14px}
 #wheel::after{left:46%;top:50%;bottom:0;width:14px}
+/* keep the readouts and touch buttons above the cockpit frame */
+.panel,#mini,#touch{z-index:3}
+#cam-btn{z-index:4;touch-action:none}
+@media (pointer:coarse){#cam-btn{bottom:calc(96px + env(safe-area-inset-bottom,0px));left:14px;padding:12px 14px}}
+#pause{top:calc(100px + env(safe-area-inset-top,0px));right:20px;z-index:4;color:#fff;border:1px solid rgba(255,255,255,.3);font:700 12px Arial,sans-serif;cursor:pointer;touch-action:none}
+#pause[hidden],#pause-screen[hidden]{display:none}
+#pause-screen{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:#000a;color:#fff;font-family:Arial,sans-serif;text-align:center}
+#pause-screen>div{display:flex;flex-direction:column;gap:12px;width:min(260px,80vw)}
+#pause-screen button{font:800 18px Arial,sans-serif;padding:15px;border:0;border-radius:6px;background:#8fd61c;color:#14260a;cursor:pointer}
+#pause-screen #restart{background:#ffd526}
+#btn-next-lvl:disabled{opacity:.55;cursor:default;filter:grayscale(.7)}
+/* foot pedals for touch screens */
+#touch div{align-items:flex-end}
+#touch .pedal{width:74px;font:900 13px Arial,sans-serif;letter-spacing:.06em;border:3px solid #cfd6df;border-radius:12px 12px 20px 20px;background:repeating-linear-gradient(#4a515d 0 7px,#22262e 7px 14px);text-shadow:0 1px 3px #000;box-shadow:0 5px 0 #000a}
+#touch .brake{height:74px;border-color:#ff5a4f}
+#touch .gas{height:106px;border-color:#8fd61c}
+#touch .pedal.on{background:var(--amber);color:#111820;text-shadow:none;transform:translateY(4px);box-shadow:0 1px 0 #000a}
+@media (pointer:coarse){#touch #horn{bottom:122px}#fx{bottom:calc(208px + env(safe-area-inset-bottom,0px));right:14px}}
 </style>
 </head>
 <body>
@@ -253,6 +274,8 @@ body.in-menu #cam-btn,body.in-menu #cockpit{display:none}
 </div>
 
 <div id="count"></div>
+<button class="panel" id="pause" hidden>⏸ PAUSE</button>
+<div id="pause-screen" hidden><div><h2>PAUSED</h2><button id="resume">▶ Resume</button><button id="restart">↻ Restart</button></div></div>
 <button class="panel" id="fx">EFFECTS: ON</button>
 <button class="panel" id="cam-btn">CAM: CHASE</button>
 <div id="cockpit">
@@ -328,7 +351,7 @@ body.in-menu #cam-btn,body.in-menu #cockpit{display:none}
 
 <div id="touch">
   <div><button data-k="left" aria-label="Steer left">◀</button><button data-k="right" aria-label="Steer right">▶</button></div>
-  <div><button data-k="down" aria-label="Brake">▼</button><button data-k="up" aria-label="Accelerate">▲</button></div>
+  <div><button data-k="down" class="pedal brake" aria-label="Brake">BRAKE</button><button data-k="up" class="pedal gas" aria-label="Accelerator">GAS</button></div>
   <button id="horn" data-k="horn" aria-label="Horn">📣</button>
 </div>
 
@@ -363,6 +386,16 @@ let coins = 10000;
 let ownedCars = [0];
 let unlockedLevel = 1;
 let currentLevel = 1;
+// Six places, one after another through the 50 levels. grip below 1 = slippery steering
+const THEMES = [
+  {name:'Neon City',     night:true, fog:0x37283a, far:340, ground:0x3f6b34, wet:1,   grip:1,    city:true, shape:0, leaf:0x24583a},
+  {name:'Morning Hills', fog:0xc9d8e6, far:620, ground:0x5d9a3c, wet:0,   grip:1,    hills:14, leaf:0x2f7a35, top:[0.12,0.3,0.75], low:[0.9,0.6,0.42], sun:0xffe2b0, shape:2},
+  {name:'Rainy City',    fog:0x56606c, far:260, ground:0x33503a, wet:1.7, grip:0.75, city:true, rain:true, leaf:0x1f4a33, top:[0.05,0.07,0.1], low:[0.2,0.23,0.27], sun:0x8899aa, shape:3, lamps:true},
+  {name:'Mountain Pass', fog:0xb4c6d8, far:700, ground:0x55703a, wet:0,   grip:0.95, peaks:34, rock:0x6b6660, leaf:0x1f4d2e, top:[0.08,0.22,0.6], low:[0.5,0.65,0.85], sun:0xfff4e0, shape:2},
+  {name:'Lake Sunset',   fog:0xc98a6c, far:600, ground:0x55783a, wet:0.4, grip:1,    lakes:26, hills:8, leaf:0x2d5c30, top:[0.1,0.1,0.35], low:[0.95,0.4,0.18], sun:0xff9a55, shape:1},
+  {name:'Snow Valley',   fog:0xd5dde6, far:420, ground:0xdfe6ee, wet:0.3, grip:0.55, peaks:26, rock:0xaab4c0, leaf:0x6f8f86, top:[0.3,0.42,0.6], low:[0.75,0.8,0.86], sun:0xeef4ff, shape:1}
+];
+const themeOf = level => THEMES[(level - 1) % THEMES.length];
 try {
   const c = parseInt(localStorage.getItem('hs-coins'), 10);
   if (!Number.isNaN(c)) coins = c;
@@ -388,10 +421,10 @@ function updateCurrencyUI(){
   $('res-coins').textContent = coins.toLocaleString();
   $('res-progress').textContent = `LEVEL ${unlockedLevel} / ${MAX_LEVEL}`;
   const diff = levelDifficulty(currentLevel).label;
-  $('lvl-pill').textContent = `LVL ${currentLevel} · ${diff}`;
+  $('lvl-pill').textContent = `LVL ${currentLevel} · ${diff} · ${themeOf(currentLevel).name}`;
 }
 function levelDifficulty(lvl){
-  if (lvl <= 5)  return {label:'EASY',     color:'#7ee868', aiBoost:0,               reward:800 + lvl*150,  sky:[0.018,0.015,0.022], fog:0x37283a};
+  if (lvl <= 5)  return {label:'EASY',     color:'#7ee868', aiBoost:(lvl-1)*0.35,    reward:800 + lvl*150,  sky:[0.018,0.015,0.022], fog:0x37283a};
   if (lvl <= 15) return {label:'MEDIUM',   color:'#ffd526', aiBoost:1.5+(lvl-5)*.45, reward:1500 + lvl*200, sky:[0.012,0.024,0.048], fog:0x20304f};
   if (lvl <= 30) return {label:'HARD',     color:'#ff8f2b', aiBoost:6+(lvl-15)*.45,  reward:3000 + lvl*260, sky:[0.032,0.012,0.038], fog:0x3f1d3e};
   if (lvl <= 42) return {label:'EXPERT',   color:'#ff4275', aiBoost:13+(lvl-30)*.45, reward:5500 + lvl*340, sky:[0.01,0.035,0.032],  fog:0x16383b};
@@ -406,11 +439,26 @@ const LEVEL_GRADS = [
 ];
 
 // ===== CIRCUIT =====
-const track = new THREE.CatmullRomCurve3([[0,0],[0,-120],[0,-240],[40,-325],[135,-345],[215,-290],[200,-195],[250,-125],[250,10],[205,90],[105,110],[25,75]]
-  .map(([x,z]) => new THREE.Vector3(x,0,z)), true, 'centripetal');
-track.arcLengthDivisions = 800;
-const LAP_DISTANCE = track.getLength(), LANES = [-5.2, 0, 5.2];
-let LAPS = 3, FINISH = LAP_DISTANCE*LAPS;
+const SHAPES = [
+  [[0,0],[0,-120],[0,-240],[40,-325],[135,-345],[215,-290],[200,-195],[250,-125],[250,10],[205,90],[105,110],[25,75]],
+  [[0,0],[0,-140],[10,-250],[70,-320],[160,-320],[220,-250],[230,-140],[230,-20],[170,60],[70,70],[15,50]],
+  [[0,0],[0,-100],[35,-180],[5,-265],[45,-345],[140,-360],[205,-300],[180,-210],[235,-120],[205,-20],[220,60],[130,100],[40,70]],
+  [[0,0],[0,-130],[-30,-250],[30,-330],[130,-290],[200,-200],[300,-150],[310,-40],[230,40],[120,40],[40,70]]
+];
+let track, LAP_DISTANCE, LAMP_GAP, samples;
+function setTrack(level){   // same level = same road on every device
+  let seed = level*7919;
+  const rand = () => (seed = (seed*48271) % 2147483647) / 2147483647;
+  const size = 1 + ((level-1) % 5)*0.08, side = Math.floor((level-1)/6) % 2 ? -1 : 1, wiggle = level > 6 ? 12 : 0;
+  track = new THREE.CatmullRomCurve3(SHAPES[themeOf(level).shape].map(([x,z],i) => {
+    const j = i > 2 ? wiggle : 0;
+    return new THREE.Vector3((x + (rand()-0.5)*2*j)*size*side, 0, (z + (rand()-0.5)*2*j)*size);
+  }), true, 'centripetal');
+  track.arcLengthDivisions = 800;
+  LAP_DISTANCE = track.getLength();
+  LAMP_GAP = LAP_DISTANCE / Math.round(LAP_DISTANCE/35);
+  samples = Array.from({length:500}, (_,i) => at(i*LAP_DISTANCE/500));
+}
 const wrap = s => ((s % LAP_DISTANCE) + LAP_DISTANCE) % LAP_DISTANCE;
 function at(s, x = 0, y = 0){
   const u = wrap(s)/LAP_DISTANCE, p = track.getPointAt(u), t = track.getTangentAt(u);
@@ -423,10 +471,10 @@ function bend(geo){
   geo.computeVertexNormals(); geo.computeBoundingSphere();
   return geo;
 }
-const LAMP_GAP = LAP_DISTANCE / Math.round(LAP_DISTANCE/35);
-const samples = Array.from({length:500}, (_,i) => at(i*LAP_DISTANCE/500));
 const clearOfRoad = (q, d) => samples.every(p => Math.hypot(p.x-q.x, p.z-q.z) > d);
 
+let LAPS = 3, FINISH = 0;
+const LANES = [-5.2, 0, 5.2];
 const renderer = new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 document.body.prepend(renderer.domElement);
@@ -435,7 +483,7 @@ renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = EXPOSURE;
 scene.fog = new THREE.Fog(FOG_COLOR, 70, 340);
-const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 500);
+const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 900);
 function resize(){
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
@@ -498,11 +546,13 @@ $('hdr').onchange = e => {
 const lin = c => new THREE.Color(c).convertSRGBToLinear();
 const mat = (c, roughness = 0.8, metalness = 0) => new THREE.MeshStandardMaterial({color:lin(c), roughness, metalness});
 const lit = (c, power) => new THREE.MeshBasicMaterial({color:lin(c).multiplyScalar(power)});
+let boxParent = null, world = null, builtLevel = 0, theme = THEMES[0];
+const parts = [], part = f => parts.push(f), uGap = {value:35}, uWet = {value:1}, uLamp = {value:1};
 function box(w,h,d,c,x,y,z,parent){
   const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), c.isMaterial ? c : mat(c));
-  m.position.set(x,y,z); (parent || scene).add(m); return m;
+  m.position.set(x,y,z); (parent || boxParent || scene).add(m); return m;
 }
-box(1500, 1, 1500, 0x3f6b34, 125, -0.62, -120);
+part(() => box(1500, 1, 1500, theme.ground, 125, -0.62, -120));
 
 function asphaltMaps(){
   const N = 512, h = new Float32Array(N*N), crack = new Uint8Array(N*N);
@@ -539,10 +589,10 @@ const uCar = {value:[0,1,2,3,4,5].map(() => new THREE.Vector2(0, 1e5))};
 const uNeon = {value:[0,1,2,3,4,5].map(() => new THREE.Color())};
 const roadMat = new THREE.MeshStandardMaterial({envMapIntensity:1.3});
 roadMat.onBeforeCompile = sh => {
-  Object.assign(sh.uniforms, {tCol:{value:tCol}, tNor:{value:tNor}, tRgh:{value:tRgh}, uCar, uNeon, uCam});
+  Object.assign(sh.uniforms, {tCol:{value:tCol}, tNor:{value:tNor}, tRgh:{value:tRgh}, uCar, uNeon, uCam, uGap, uWet, uLamp});
   sh.vertexShader = 'varying vec3 vW; attribute vec3 aTrack;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = aTrack;');
   sh.fragmentShader = `
-    uniform vec3 uCam; varying vec3 vW; uniform sampler2D tCol, tNor, tRgh; uniform vec2 uCar[6]; uniform vec3 uNeon[6];
+    uniform vec3 uCam; uniform float uGap, uWet, uLamp; varying vec3 vW; uniform sampler2D tCol, tNor, tRgh; uniform vec2 uCar[6]; uniform vec3 uNeon[6];
     float hash(vec2 p){ vec3 q = fract(p.xyx*0.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
     float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
       return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+1.0), f.x), f.y); }
@@ -555,7 +605,7 @@ roadMat.onBeforeCompile = sh => {
     vec3 asphalt = pow(base.rgb, vec3(2.2)) * (0.7 + 0.45*noise(p*vec2(0.3,0.08)) + 0.2*noise(p*1.1));
     float paint = max(band(abs(p.x)-7.7, 0.1), band(abs(p.x)-2.6, 0.09) * step(mod(p.y,10.0), 4.0));
     asphalt = mix(asphalt, vec3(0.5,0.5,0.46), paint*0.9);
-    float wet = smoothstep(0.54, 0.66, noise(p*vec2(0.22,0.1))*0.75 + noise(p*0.9)*0.25);
+    float wet = clamp(smoothstep(0.54, 0.66, noise(p*vec2(0.22,0.1))*0.75 + noise(p*0.9)*0.25)*uWet + max(uWet-1.0, 0.0)*0.6, 0.0, 1.0);
     diffuseColor.rgb = asphalt * mix(1.0, 0.45, wet);
   `)
   .replace('#include <roughnessmap_fragment>', `float roughnessFactor = mix(mix(texture2D(tRgh,uvA).g, 0.55, paint), 0.08, wet);`)
@@ -567,8 +617,8 @@ roadMat.onBeforeCompile = sh => {
   .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
     vec3 ray = normalize(vW - uCam); ray.y = -ray.y; ray.xz += n.xy*0.05;
     vec3 hit = vW + ray * (7.85 / max(ray.y, 0.02));
-    float dz = mod(hit.z + ${LAMP_GAP*0.5}, ${LAMP_GAP.toFixed(4)}) - ${LAMP_GAP*0.5}, dx = abs(hit.x) - 9.3;
-    totalEmissiveRadiance += vec3(1.6,0.8,0.25) * wet * exp(-dx*dx*2.0 - dz*dz*0.12);
+    float dz = mod(hit.z + uGap*0.5, uGap) - uGap*0.5, dx = abs(hit.x) - 9.3;
+    totalEmissiveRadiance += vec3(1.6,0.8,0.25) * uLamp * wet * exp(-dx*dx*2.0 - dz*dz*0.12);
     for (int k = 0; k < 6; k++) {
       vec2 q = max(abs(vW.xz - uCar[k]) - vec2(0.98, 2.1), 0.0);
       float f = 1.0 - clamp(length(q + n.xy*wet*0.25) / 2.0, 0.0, 1.0);
@@ -576,36 +626,39 @@ roadMat.onBeforeCompile = sh => {
     }
   `);
 };
+part(() => {
 const roadGeo = new THREE.PlaneGeometry(17, LAP_DISTANCE, 4, Math.ceil(LAP_DISTANCE/2.5)).rotateX(-Math.PI/2).translate(0, 0, -LAP_DISTANCE/2);
 roadGeo.setAttribute('aTrack', roadGeo.attributes.position.clone());
-scene.add(new THREE.Mesh(bend(roadGeo), roadMat));
-for (const s of [-1,1]) scene.add(new THREE.Mesh(bend(new THREE.BoxGeometry(0.15, 0.35, LAP_DISTANCE, 1, 1, Math.ceil(LAP_DISTANCE/3)).translate(s*13.2, 0.75, -LAP_DISTANCE/2)), mat(0xc3cad1)));
+world.add(new THREE.Mesh(bend(roadGeo), roadMat));
+for (const s of [-1,1]) world.add(new THREE.Mesh(bend(new THREE.BoxGeometry(0.15, 0.35, LAP_DISTANCE, 1, 1, Math.ceil(LAP_DISTANCE/3)).translate(s*13.2, 0.75, -LAP_DISTANCE/2)), mat(0xc3cad1)));
 
+});
 function repeat(geo, color, step, place){
   const list = [], gap = LAP_DISTANCE / Math.round(LAP_DISTANCE/step);
   for (let z = 0; z > -LAP_DISTANCE + 1; z -= gap) for (const s of [-1,1]) list.push([s,z]);
   const im = new THREE.InstancedMesh(geo, color.isMaterial ? color : mat(color), list.length), o = new THREE.Object3D();
   list.forEach(([s,z],i) => { o.rotation.set(0,0,0); place(o,s,z);
     const d = -o.position.z; o.position.copy(at(d, o.position.x, o.position.y)); o.rotation.y = yaw(d); o.updateMatrix(); im.setMatrixAt(i,o.matrix); });
-  im.frustumCulled = false; scene.add(im);
+  im.frustumCulled = false; world.add(im);
 }
-repeat(new THREE.BoxGeometry(0.18,0.9,0.18), 0x8a939c, 5, (o,s,z) => o.position.set(s*13.3,0.45,z));
-repeat(new THREE.CylinderGeometry(0.12,0.18,8,8), 0x4d5863, 35, (o,s,z) => o.position.set(s*14,4,z));
-repeat(new THREE.BoxGeometry(5,0.14,0.14), 0x4d5863, 35, (o,s,z) => o.position.set(s*11.6,8,z));
-repeat(new THREE.BoxGeometry(0.9,0.22,0.45), lit(0xffd58a, 4), 35, (o,s,z) => o.position.set(s*9.3,7.9,z));
+part(() => repeat(new THREE.BoxGeometry(0.18,0.9,0.18), 0x8a939c, 5, (o,s,z) => o.position.set(s*13.3,0.45,z)));
+part(() => repeat(new THREE.CylinderGeometry(0.12,0.18,8,8), 0x4d5863, 35, (o,s,z) => o.position.set(s*14,4,z)));
+part(() => repeat(new THREE.BoxGeometry(5,0.14,0.14), 0x4d5863, 35, (o,s,z) => o.position.set(s*11.6,8,z)));
+part(() => repeat(new THREE.BoxGeometry(0.9,0.22,0.45), lit(0xffd58a, 4), 35, (o,s,z) => o.position.set(s*9.3,7.9,z)));
 
 const dot = document.createElement('canvas'); dot.width = dot.height = 64;
 const d2 = dot.getContext('2d'), grad = d2.createRadialGradient(32,32,0,32,32,32);
 grad.addColorStop(0, '#fff'); grad.addColorStop(0.35, '#666'); grad.addColorStop(1, '#000');
 d2.fillStyle = grad; d2.fillRect(0,0,64,64);
 const glowMat = opacity => new THREE.MeshBasicMaterial({color:0xffb45a, map:new THREE.CanvasTexture(dot), transparent:true, opacity, blending:THREE.AdditiveBlending, depthWrite:false, fog:false});
-repeat(new THREE.PlaneGeometry(13,18).rotateX(-Math.PI/2), glowMat(0.22), 35, (o,s,z) => o.position.set(s*6.5,0.05,z));
-repeat(new THREE.PlaneGeometry(3,3), glowMat(0.7), 35, (o,s,z) => o.position.set(s*9.3,7.85,z+0.3));
+part(() => { if (theme.night || theme.lamps) repeat(new THREE.PlaneGeometry(13,18).rotateX(-Math.PI/2), glowMat(0.22), 35, (o,s,z) => o.position.set(s*6.5,0.05,z)); });
+part(() => { if (theme.night || theme.lamps) repeat(new THREE.PlaneGeometry(3,3), glowMat(0.7), 35, (o,s,z) => o.position.set(s*9.3,7.85,z+0.3)); });
 const lamps = [0,1,2].flatMap(n => [-1,1].map(side => {
   const l = new THREE.PointLight(0xffb45a, 1.4, 28, 1.5); l.position.set(side*6, 7.4, 0); scene.add(l); return {l, n};
 }));
 
-(function addBuildings(){
+part(function addBuildings(){
+  if (!theme.city) return;
   const c = document.createElement('canvas'); c.width = 128; c.height = 256;
   const d = c.getContext('2d'); d.fillStyle = '#000'; d.fillRect(0,0,128,256);
   for (let x = 0; x < 4; x++) for (let y = 0; y < 8; y++) {
@@ -624,35 +677,107 @@ const lamps = [0,1,2].flatMap(n => [-1,1].map(side => {
   for (const {geo, places} of shapes) {
     const im = new THREE.InstancedMesh(geo, wall, places.length);
     places.forEach(([x,z,r],i) => { o.position.set(x,0,z); o.rotation.y = r; o.updateMatrix(); im.setMatrixAt(i,o.matrix); });
-    im.frustumCulled = false; scene.add(im);
+    im.frustumCulled = false; world.add(im);
   }
-})();
+});
 
 const onTrack = (m, s, x, y) => { m.position.copy(at(s, x, y)); m.rotation.y = yaw(s); return m; };
+part(() => {
 for (let i = 0; i < 29; i++) for (let j = 0; j < 4; j++)
   onTrack(box(0.583, 0.05, 0.583, (i+j)%2 ? 0x111111 : 0xffffff, 0, 0, 0), 0.583*j, -8.5 + 0.583*(i+0.5), -0.02);
 for (const x of [-13.6, 13.6]) onTrack(box(0.5, 7, 0.5, 0xd93025, 0, 0, 0), 0, x, 3.5);
 onTrack(box(27.7, 1.2, 0.5, 0xd93025, 0, 0, 0), 0, 0, 7);
 
-(function plantTrees(){
+});
+let lakes = [];
+part(() => {   // lakes, hills and mountains around the circuit
+  lakes = [];
+  let seed = builtLevel*131;
+  const rand = () => (seed = (seed*48271) % 2147483647) / 2147483647;
+  const xs = samples.map(q => q.x), zs = samples.map(q => q.z), x0 = Math.min(...xs)-160, x1 = Math.max(...xs)+160, z0 = Math.min(...zs)-160, z1 = Math.max(...zs)+160;
+  const spot = r => { for (let k = 0; k < 40; k++) { const q = {x:x0 + rand()*(x1-x0), z:z0 + rand()*(z1-z0)}; if (clearOfRoad(q, r + 16)) return q; } };
+  const water = mat(0x1f6f9f, 0.06, 0.85);
+  for (let i = 0; i < (theme.lakes || 0); i++) {
+    const r = 18 + rand()*34, q = spot(r);
+    if (!q) continue;
+    const m = new THREE.Mesh(new THREE.CircleGeometry(r, 28).rotateX(-Math.PI/2), water);
+    m.position.set(q.x, -0.07 + i*0.001, q.z); world.add(m); lakes.push({x:q.x, z:q.z, r});
+  }
+  const rock = mat(theme.rock || theme.leaf, 1), cap = mat(0xf4f8ff, 0.9);
+  for (let i = 0; i < (theme.peaks || theme.hills || 0); i++) {
+    const big = !!theme.peaks, r = big ? 35 + rand()*55 : 25 + rand()*35, h = big ? r*(0.8 + rand()*0.6) : r*0.35, q = spot(r);
+    if (!q) continue;
+    const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 9), rock); m.position.set(q.x, h/2 - 0.2, q.z); world.add(m);
+    if (big) { const c = new THREE.Mesh(new THREE.ConeGeometry(r*0.32, h*0.32, 9), cap); c.position.set(q.x, h*0.842, q.z); world.add(c); }
+  }
+});
+part(function plantTrees(){
   const spots = [];
-  for (let s = 8; s < LAP_DISTANCE; s += 13) for (const side of [-1,1]) { const q = at(s, side*(16.5 + Math.random()*5)); if (clearOfRoad(q, 15.5)) spots.push(q); }
+  for (let s = 8; s < LAP_DISTANCE; s += 13) for (const side of [-1,1]) { const q = at(s, side*(16.5 + Math.random()*5)); if (clearOfRoad(q, 15.5) && lakes.every(l => Math.hypot(l.x-q.x, l.z-q.z) > l.r + 2)) spots.push(q); }
   const o = new THREE.Object3D();
-  for (const [geo, colour] of [[new THREE.CylinderGeometry(0.2,0.3,1.6,6).translate(0,0.8,0), 0x5a3d25], [new THREE.ConeGeometry(1.6,3.8,8).translate(0,3.4,0), 0x24583a]]) {
+  for (const [geo, colour] of [[new THREE.CylinderGeometry(0.2,0.3,1.6,6).translate(0,0.8,0), 0x5a3d25], [new THREE.ConeGeometry(1.6,3.8,8).translate(0,3.4,0), theme.leaf]]) {
     const im = new THREE.InstancedMesh(geo, mat(colour), spots.length);
     spots.forEach((q,i) => { o.position.set(q.x, -0.1, q.z); o.scale.setScalar(0.8 + (i%5)*0.12); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
-    im.frustumCulled = false; scene.add(im);
+    im.frustumCulled = false; world.add(im);
   }
-})();
+});
 
 const hurdles = [];
-for (let s = 90, i = 0; s < LAP_DISTANCE - 50; s += 80, i++) {
-  const x = LANES[(i*2 + (i>>2)) % 3], g = new THREE.Group();
-  box(3.2, 0.55, 0.3, 0xf2f2f2, 0, 0.75, 0, g);
-  for (const k of [-1.1, 0, 1.1]) box(0.5, 0.57, 0.32, 0xff6a13, k, 0.75, 0, g);
-  for (const k of [-1.3, 1.3]) box(0.15, 0.5, 0.6, 0x222222, k, 0.25, 0, g);
-  scene.add(onTrack(g, s, x, 0)); hurdles.push({s, x});
+part(() => {   // hurdles get closer together as the levels go up
+  hurdles.length = 0;
+  const gap = Math.max(46, 108 - builtLevel*1.3);
+  for (let s = 90, i = 0; s < LAP_DISTANCE - 50; s += gap, i++) {
+    const x = LANES[(i*2 + (i>>2) + builtLevel) % 3], g = new THREE.Group();
+    box(3.2, 0.55, 0.3, 0xf2f2f2, 0, 0.75, 0, g);
+    for (const k of [-1.1, 0, 1.1]) box(0.5, 0.57, 0.32, 0xff6a13, k, 0.75, 0, g);
+    for (const k of [-1.3, 1.3]) box(0.15, 0.5, 0.6, 0x222222, k, 0.25, 0, g);
+    world.add(onTrack(g, s, x, 0)); hurdles.push({s, x});
+  }
+});
+
+// ----- Weather and light -----
+const themeSun = new THREE.DirectionalLight(0xffffff, 0), themeSky = new THREE.HemisphereLight(0xffffff, 0x556644, 0);
+themeSun.position.set(60, 80, 30);
+for (const l of [themeSun, themeSky]) { l.layers.enable(1); scene.add(l); }
+function dayTexture(top, low){
+  const W = 256, H = 128, data = new Uint8Array(W*H*4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const t = (y+0.5)/H*2 - 1, k = Math.pow(Math.max(t,0), 0.5);
+    const cloud = t > 0.05 && t < 0.6 ? Math.max(0, Math.sin(x*0.098 + Math.sin(y*0.3)*2) * Math.sin(y*0.21 + x*0.049) - 0.45) : 0;
+    for (let c = 0; c < 3; c++) data[(y*W+x)*4+c] = 255*Math.min(1, Math.pow(low[c]*(1-k) + top[c]*k + cloud*0.5, 1/2.2));
+    data[(y*W+x)*4+3] = 255;
+  }
+  const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
+  tex.encoding = THREE.sRGBEncoding; tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.flipY = false;
+  return tex;
 }
+const drops = new Float32Array(1400*6);
+for (let i = 0; i < drops.length; i += 6) {
+  const x = (Math.random()-0.5)*50, y = Math.random()*20, z = (Math.random()-0.5)*50;
+  drops.set([x, y, z, x, y+0.7, z], i);
+}
+const rainGeo = new THREE.BufferGeometry();
+rainGeo.setAttribute('position', new THREE.BufferAttribute(drops, 3));
+const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({color:0xbcd0e8, transparent:true, opacity:0.5}));
+rain.frustumCulled = false; rain.visible = false; scene.add(rain);
+let nightSky;
+function applyTheme(){
+  const day = !theme.night;
+  if (!nightSky) nightSky = [eveningSky(), eveningSky(0.35)];
+  if (day) { const tex = dayTexture(theme.top, theme.low); useSky(tex); } else useSky(...nightSky);
+  scene.fog.color.setHex(theme.fog); scene.fog.near = theme.rain ? 40 : 90; scene.fog.far = theme.far;
+  themeSun.color.setHex(theme.sun || 0xffffff); themeSun.intensity = day ? (theme.rain ? 0.3 : 0.9) : 0;
+  themeSky.intensity = day ? 0.55 : 0;
+  uWet.value = theme.wet; uLamp.value = theme.night || theme.lamps ? 1 : 0; rain.visible = !!theme.rain;
+}
+function buildWorld(level){
+  if (world) { world.traverse(o => o.geometry && o.geometry.dispose()); scene.remove(world); }
+  theme = themeOf(level); setTrack(level); builtLevel = level; uGap.value = LAMP_GAP;
+  world = new THREE.Group(); scene.add(world); boxParent = world;
+  parts.forEach(f => f());
+  boxParent = null; applyTheme();
+}
+setTrack(currentLevel);
 
 const wheelGeo = new THREE.CylinderGeometry(0.45,0.45,0.35,48).rotateZ(Math.PI/2);
 function shadowMat(core, opacity){
@@ -780,10 +905,11 @@ function sync(dt){
   $('net').textContent = others.length ? `Room ${room.code}: ${others.length+1} players.` : `Room ${room.code}: give friends this code.`;
   for (const p of others) {
     const q = p.presence;
-    if (q.cd && typeof q.rid === 'string' && q.rid !== rid && (state === 'menu' || state === 'over')) { start(q.rid, q.laps); break; }
+    if (q.cd && typeof q.rid === 'string' && q.rid !== rid && (state === 'menu' || state === 'over')) { if (Number.isInteger(q.level) && q.level >= 1 && q.level <= 50) currentLevel = q.level;
+      start(q.rid, q.laps); break; }
   }
   const pack = c => [c.x, c.s, c.v, c.done || 0, c.braking ? 1 : 0, c === cars[mine] && keys.horn ? 1 : 0].map(n => Math.round(n*100)/100);
-  room.presence({i:mine, look:myLook, laps:LAPS, rid, cd: state === 'count', c: pack(cars[mine])}).catch(() => {});
+  room.presence({i:mine, look:myLook, laps:LAPS, level:currentLevel, rid, cd: state === 'count', c: pack(cars[mine])}).catch(() => {});
 }
 function openRoom(code, hosting){
   if (!window.Peer) { $('net').textContent = 'Could not load online library.'; return; }
@@ -836,7 +962,8 @@ function applyLooks(){
 
 function reset(){
   const diff = levelDifficulty(currentLevel);
-  scene.fog.color.setHex(diff.fog);
+  if (builtLevel !== currentLevel) buildWorld(currentLevel);
+  FINISH = LAP_DISTANCE*LAPS;
   const myCarSpec = CAR_DATA[pick(myLook.col, CAR_DATA.length, 0)];
   const grid = [[0,0],[-5.2,7],[5.2,7],[0,13],[-5.2,20],[5.2,20]];
   const baseTop = [myCarSpec.top, 50+diff.aiBoost, 51.5+diff.aiBoost, 53+diff.aiBoost, 52+diff.aiBoost, 54+diff.aiBoost];
@@ -844,7 +971,7 @@ function reset(){
     x:grid[i][0], s:grid[i][1], v:0, lane:grid[i][0],
     top:baseTop[i] + (i === mine ? 0 : Math.random()*2 - 1),
     accel:i === mine ? myCarSpec.accel : 12 + diff.aiBoost*0.15,
-    done:0, lap:1, hit:-1, net:null, honk:false, braking:false, buzz:0,
+    done:0, lap:1, hit:-1, slide:0, net:null, honk:false, braking:false, buzz:0,
     sus:{p:0, vp:0, r:0, vr:0, h:0, vh:0}
   }));
   clock = 0; place = 6; draw(1);
@@ -988,7 +1115,27 @@ document.addEventListener('visibilitychange', () => { if (audio) document.hidden
 
 const splash = $('loader');
 function showLoading(ms){ splash.classList.remove('done'); document.body.append(splash); setTimeout(() => splash.remove(), ms); }
+let paused = false, pausedAt = 0;
+function setPause(on){
+  if (on && !(state === 'count' || state === 'race')) return;
+  paused = on; pausedAt = performance.now();
+  for (const k in keys) keys[k] = false;
+  document.querySelectorAll('#touch button').forEach(b => b.classList.remove('on'));
+  $('pause-screen').hidden = !on;
+  if (document.activeElement) document.activeElement.blur();
+}
+$('pause').addEventListener('pointerdown', e => { e.preventDefault(); setPause(true); });
+$('pause').addEventListener('click', e => { if (e.detail === 0) setPause(true); });
+$('resume').onclick = () => setPause(false);
+$('restart').onclick = () => { setPause(false); start(undefined, LAPS); };
+addEventListener('keydown', e => {
+  if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && !e.repeat && !/INPUT|SELECT/.test(e.target.tagName)) setPause(!paused);
+});
+// pause by itself if the phone screen locks or you switch tabs
+document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(true); });
+
 function start(id, laps){
+  setPause(false);
   const selCar = pick(myLook.col, CAR_DATA.length, 0);
   if (!ownedCars.includes(selCar)) {
     $('msg').textContent = `Buy ${CAR_DATA[selCar].name} first to race with it!`;
@@ -1047,7 +1194,8 @@ function step(dt){
     if (i === mine && !c.done) {
       const acc = keys.down ? -35 : keys.up ? c.accel * (1 - c.v/(c.top*1.25)) : -5;
       c.v = THREE.MathUtils.clamp(c.v + acc*dt, 0, c.top);
-      c.x += ((keys.right?1:0) - (keys.left?1:0)) * 10 * Math.min(1, c.v/15) * dt;
+      c.slide += (((keys.right?1:0) - (keys.left?1:0)) * 10 * Math.min(1, c.v/15) - c.slide) * Math.min(1, (theme.grip >= 1 ? 120 : 6*theme.grip*theme.grip) * dt);
+      c.x += c.slide * dt;
     } else {
       const goal = c.done ? (c.s < FINISH + 150 ? 12 : 0) : c.top;
       c.v += THREE.MathUtils.clamp(goal - c.v, -20*dt, 8*dt);
@@ -1137,6 +1285,28 @@ function render(speed, now){
 }
 
 let camX = 0, lapN = 0, lapStart = 0, bestLap = 0;
+
+// ----- Camera switch: the CAM button, or the C key -----
+const CAMS = [
+  {name:'CHASE',   back:10,   height:4.8,  aim:10, aimY:1.5},
+  {name:'FAR',     back:18,   height:8.5,  aim:12, aimY:1},
+  {name:'COCKPIT', back:-0.3, height:1.55, aim:22, aimY:1.2, cockpit:true}
+];
+let camMode = 0;
+try { camMode = Math.max(0, CAMS.findIndex(c => c.name === localStorage.getItem('cam'))); } catch (e) {}
+function showCamName(){ $('cam-btn').textContent = 'CAM: ' + CAMS[camMode].name; }
+function switchCam(){
+  camMode = (camMode + 1) % CAMS.length;
+  try { localStorage.setItem('cam', CAMS[camMode].name); } catch (e) {}
+  showCamName();
+}
+// pointerdown answers a tap even while another finger holds the accelerator
+$('cam-btn').addEventListener('pointerdown', e => { e.preventDefault(); switchCam(); });
+$('cam-btn').addEventListener('click', e => { if (e.detail === 0) switchCam(); });   // keyboard activation
+addEventListener('keydown', e => {
+  if ((e.key === 'c' || e.key === 'C') && !e.repeat && !/INPUT|SELECT/.test(e.target.tagName)) switchCam();
+});
+showCamName();
 const clockText = t => Math.floor(t/60) + ':' + (t%60).toFixed(2).padStart(5,'0');
 function hud(me){
   const t = me.done || (state === 'race' || state === 'over' ? clock : 0);
@@ -1219,7 +1389,7 @@ function renderLevelCarousels(){
         <div class="lvl-ribbon">LEVEL ${lvl}</div>
         ${locked ? '<div class="lvl-lock"><div class="lvl-lock-circle">🔒</div></div>' : ''}
         <div class="lvl-info">
-          <span class="diff" style="color:${diff.color}">${diff.label}</span>
+          <span class="diff" style="color:${diff.color}">${diff.label} · ${themeOf(lvl).name}</span>
           <span class="rew">🪙 +${diff.reward.toLocaleString()}</span>
         </div>`;
       if (!locked) {
@@ -1251,8 +1421,10 @@ function finishRace(me){
   $('reward-banner').textContent = won
     ? `+${lastReward.toLocaleString()} COINS · ${currentLevel < MAX_LEVEL ? 'LEVEL ' + (currentLevel+1) + ' UNLOCKED!' : 'ALL 50 LEVELS MASTERED!'}`
     : `+${lastReward.toLocaleString()} COINS · Finish 1st to unlock Level ${currentLevel+1}`;
-  $('btn-next-lvl').hidden = !(currentLevel < unlockedLevel);
-  $('btn-next-lvl').textContent = `Play Level ${Math.min(MAX_LEVEL, currentLevel+1)} ▶`;
+  const canNext = currentLevel < unlockedLevel;
+  $('btn-next-lvl').hidden = currentLevel >= MAX_LEVEL;   // always shown, locked until you win
+  $('btn-next-lvl').disabled = !canNext;
+  $('btn-next-lvl').textContent = canNext ? `Next Level ${currentLevel+1} ▶` : `🔒 Win to unlock Level ${currentLevel+1}`;
   $('score').innerHTML = order.slice(0,4).map((c,i) => `<div class="row"><span>${i+1}. ${c===me ? ($('name').value || 'You') : CAR_DATA[cars.indexOf(c)%CAR_DATA.length].name}</span><span>${c.done ? clockText(c.done) : 'racing…'}</span></div>`).join('');
   $('best').textContent = bestLap ? 'Your best lap: ' + bestLap.toFixed(2) + ' s' : '';
   renderLevelCarousels();
@@ -1266,7 +1438,7 @@ $('btn-next-lvl').onclick = () => { if (currentLevel < unlockedLevel) currentLev
 $('home').onclick = () => { $('results').hidden = true; state = 'menu'; reset(); $('menu').style.display = ''; showTab('garage'); markCar(); };
 
 function frame(now){
-  const dt = Math.min((now - last)/1000, 0.05); last = now;
+  const dt = paused ? 0 : Math.min((now - last)/1000, 0.05); last = now;
   sync(dt); applyLooks();
   const me = cars[mine];
   if (state === 'count') {
@@ -1281,6 +1453,12 @@ function frame(now){
   }
   draw(dt);
   const nearest = Math.round(me.s/LAMP_GAP);
+  lamps.forEach(({l}) => l.intensity = uLamp.value*1.4);
+  if (rain.visible) {
+    for (let i = 1; i < drops.length; i += 6) { let y = drops[i] - 28*dt; if (y < 0) y += 20; drops[i] = y; drops[i+3] = y + 0.7; }
+    rainGeo.attributes.position.needsUpdate = true;
+    const eye = at(me.s + 8, camX); rain.position.set(eye.x, 0, eye.z);
+  }
   lamps.forEach(({l, n}, i) => l.position.copy(at((nearest + n)*LAMP_GAP, (i%2 ? 9.3 : -9.3), 7.4)));
   if (state !== 'over') place = 1 + cars.filter(c => c.s > me.s).length;
   $('pos').textContent = ordinal(place) + ' of 6';
@@ -1292,14 +1470,22 @@ function frame(now){
 
   const k = 1 - Math.exp(-8*dt);
   camX += (me.x*0.8 - camX)*k;
-  camera.position.copy(at(me.s - 10 - me.v*0.02, camX, 4.8));
-  camera.lookAt(at(me.s + 10, camX, 1.5)); look.copy(at(me.s + 45, camX, 1.5));
-  uCam.value.set(camX, 4.8, -wrap(me.s) + 10);
+  const view = CAMS[camMode];
+  const side = view.cockpit ? me.x : camX;   // the cockpit stays exactly with the car
+  camera.position.copy(at(me.s - view.back - (view.cockpit ? 0 : me.v*0.02), side, view.height));
+  camera.lookAt(at(me.s + view.aim, side, view.aimY)); look.copy(at(me.s + 45, side, view.aimY));
+  uCam.value.set(side, view.height, -wrap(me.s) + view.back);
   const inMenu = $('menu').style.display !== 'none';
   document.body.classList.toggle('in-menu', inMenu);
+  // hide your own car only while you are sitting inside it
+  cars.forEach(c => c.g.visible = inMenu || !(view.cockpit && c === me));
+  $('cockpit').classList.toggle('on', !!view.cockpit);
+  $('cockpit-spd').textContent = Math.round(me.v*3.6) + ' KM/H';
   if (inMenu) showGarage(me, now);
-  else { if (me.g.parent !== scene) scene.add(me.g); render(me.v, now); }
-  updateSound(me.v); requestAnimationFrame(frame);
+  else { if (me.g.parent !== scene) scene.add(me.g); render(me.v, paused ? pausedAt : now); }
+  $('pause').hidden = inMenu || !(state === 'count' || state === 'race');
+  if (!paused) updateSound(me.v);
+  else if (engine) for (const g of [engine.gain, engine.horn]) g.gain.setTargetAtTime(0, audio.currentTime, 0.02); requestAnimationFrame(frame);
 }
 
 // ===== GARAGE SCENE =====
@@ -1395,6 +1581,18 @@ $('set-sound').onclick = () => { muted = !muted; try { localStorage.setItem('hs-
 updateCurrencyUI(); markCar(); renderShop(); renderLevelCarousels(); labels();
 reset(); makeThumbs(); requestAnimationFrame(frame);
 setTimeout(() => requestAnimationFrame(() => { $('loader').classList.add('done'); setTimeout(() => $('loader').remove(), 600); }), Math.max(0, 2000 - performance.now()));
+
+// ----- Full screen on phones: hides the browser bars and the system buttons -----
+function goFullScreen(){
+  const el = document.documentElement, ask = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!ask || !matchMedia('(pointer:coarse)').matches || document.fullscreenElement || document.webkitFullscreenElement) return;
+  try { const r = ask.call(el, {navigationUI:'hide'}); if (r) r.catch(() => {}); } catch (e) {}
+}
+addEventListener('click', goFullScreen, {once:true});           // first tap on the garage
+for (const id of ['go','again','resume','btn-next-lvl','restart']) {   // and again if you left full screen
+  const b = document.getElementById(id);
+  if (b) b.addEventListener('click', goFullScreen);
+}
 </script>
 </body>
 </html>

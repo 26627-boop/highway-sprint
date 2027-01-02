@@ -77,6 +77,8 @@ body.in-menu #pos,body.in-menu #info,body.in-menu #fx,body.in-menu #touch,body.i
 .shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:10px}
 .shop-item{background:#1b2234;border:1px solid #7d879c;border-radius:6px;padding:8px;text-align:center}
 .shop-item.active-model{border-color:#2fe6ff;box-shadow:0 0 12px rgba(47,230,255,.45)}
+.shop-item img.car-thumb{width:100%;height:78px;object-fit:cover;border-radius:4px;margin-bottom:6px;background:#101626;border:1px solid #ffffff22}
+.skin-swatch{width:100%;height:42px;border-radius:4px;margin-bottom:6px;border:1px solid #ffffff44;background-size:cover;background-position:center}
 .shop-item h4{margin:4px 0;font-size:15px}
 .shop-item p{margin:2px 0 8px;font-size:12px;color:#ffd526}
 .shop-item button{width:100%;font-size:12px !important;padding:6px !important}
@@ -182,6 +184,7 @@ canvas#mini{inset:auto;left:12px;top:64px;width:120px;height:130px;background:#0
 #cockpit .cluster{position:absolute;bottom:6vh;left:50%;transform:translateX(-50%);background:#06090e;border:2px solid #2fe6ff55;border-radius:12px;padding:6px 18px;font:900 22px Arial,sans-serif;color:#ffd526}
 #wheel{width:230px;height:230px;margin-bottom:-110px;border-radius:50%;border:18px solid #d93025;box-shadow:inset 0 0 0 5px #111,0 0 24px #000;position:relative}
 @media (max-width:700px){.top{flex-wrap:wrap}#title{margin-right:0}#menu .top button{padding:5px 7px}.stats{top:96px}#msg{top:250px}}
+body:not(.in-menu) .panel,body:not(.in-menu) #voice button{backdrop-filter:none}
 </style>
 </head>
 <body class="in-menu">
@@ -251,7 +254,7 @@ canvas#mini{inset:auto;left:12px;top:64px;width:120px;height:130px;background:#0
     <button data-tab="shop" type="button">🛒 Shop</button>
     <button data-tab="multi" type="button">👥 Online</button>
     <button data-tab="settings" type="button">⚙ Setting</button>
-    <div class="coins"><i></i><span id="coin-text">10000</span><button data-tab="shop" type="button" aria-label="Get coins">+</button></div>
+    <div class="coins"><i></i><span id="coin-text">50000</span><button data-tab="shop" type="button" aria-label="Get coins">+</button></div>
   </header>
   <p id="msg"></p>
 
@@ -333,6 +336,7 @@ canvas#mini{inset:auto;left:12px;top:64px;width:120px;height:130px;background:#0
       <p>Your own car (.glb)<input type="file" id="glb" accept=".glb"></p>
     </div>
   </section>
+
 </div>
 
 <div id="touch">
@@ -377,9 +381,9 @@ const THEMES = [
 ];
 const themeOf = level => THEMES[(level - 1) % THEMES.length];
 
-let coins = 10000, ownedCars = [0], unlockedLevel = 1, currentLevel = 1;
+let coins = 50000, ownedCars = [0], unlockedLevel = 1, currentLevel = 1;
 try {
-  const c = parseInt(localStorage.getItem('hs-coins'), 10); if (!Number.isNaN(c)) coins = c;
+  const c = parseInt(localStorage.getItem('hs-coins'), 10); if (!Number.isNaN(c)) coins = Math.max(c, 50000);
   const o = JSON.parse(localStorage.getItem('hs-owned')); if (Array.isArray(o) && o.length) ownedCars = o;
   const u = parseInt(localStorage.getItem('hs-unlocked'), 10); if (!Number.isNaN(u) && u >= 1) unlockedLevel = Math.min(MAX_LEVEL, u);
   const cl = parseInt(localStorage.getItem('hs-level'), 10); if (!Number.isNaN(cl) && cl >= 1) currentLevel = Math.min(unlockedLevel, cl);
@@ -723,22 +727,50 @@ function addNeon(g, color, i){
 }
 
 const MODELS = [
-  {name:'Ember GT', price:0, boost:0, body:[[0.68,0.46,-2.22],[0.92,0.62,-1.9],[1,0.82,-1.35],[0.91,0.76,-0.6],[0.91,0.8,0.4],[1.02,0.96,1.35],[0.97,0.92,1.9],[0.86,0.86,2.18]], cab:[[0.5,0.76,-0.95],[0.68,1.08,-0.35],[0.7,1.25,0.25],[0.65,1.2,0.75],[0.48,0.9,1.5]]},
-  {name:'Falcon GT', price:5000, boost:2, body:[[0.6,0.55,-2.22],[0.86,0.74,-1.8],[0.96,0.86,-1],[0.9,0.88,0],[0.92,0.9,0.6],[1.02,0.98,1.4],[0.9,0.94,1.9],[0.7,0.84,2.18]], cab:[[0.5,0.86,-0.2],[0.66,1.16,0.3],[0.68,1.34,0.85],[0.6,1.22,1.35],[0.45,0.96,1.85]]},
-  {name:'Apex F1', price:12000, boost:4, fins:true, body:[[0.36,0.34,-2.45],[0.46,0.46,-1.8],[0.78,0.66,-1.1],[0.82,0.7,-0.2],[0.8,0.68,0.85],[0.64,0.62,1.7],[0.48,0.54,2.22]], cab:[[0.3,0.58,-0.5],[0.42,0.82,-0.1],[0.42,0.88,0.45],[0.34,0.74,1.15]]},
-  {name:'Phantom LMP', price:25000, boost:5, shark:true, body:[[0.76,0.42,-2.45],[0.98,0.64,-1.9],[1.06,0.82,-1.2],[0.96,0.72,-0.3],[1.04,0.84,0.85],[1.1,0.92,1.65],[0.96,0.82,2.38]], cab:[[0.4,0.72,-1.05],[0.6,1.08,-0.35],[0.6,1.18,0.35],[0.5,1,1],[0.36,0.78,1.65]]},
-  {name:'Valkyrie Hyper', price:45000, boost:6, fins:true, scoop:true, glow:0x00e5ff, body:[[0.84,0.32,-2.35],[0.96,0.48,-1.8],[1.04,0.68,-1.1],[0.95,0.66,-0.2],[1.05,0.76,0.85],[1.1,0.88,1.65],[0.92,0.72,2.28]], cab:[[0.48,0.64,-0.95],[0.64,0.96,-0.25],[0.6,1.05,0.35],[0.46,0.82,1.25]]},
-  {name:'Titan Muscle', price:60000, boost:7, scoop:true, wings:true, glow:0xffd000, body:[[0.94,0.76,-2.2],[1.02,0.88,-1.8],[1.02,0.94,-1],[0.98,0.92,0],[0.98,0.94,0.8],[1.06,1.02,1.4],[1.02,0.98,1.9],[0.98,0.92,2.18]], cab:[[0.6,0.9,-0.3],[0.74,1.28,0.25],[0.76,1.38,0.75],[0.72,1.3,1.15],[0.62,0.98,1.6]]}
+  {name:'Ember GT', color:0xd93025, price:0, boost:0, body:[[0.68,0.46,-2.22],[0.92,0.62,-1.9],[1,0.82,-1.35],[0.91,0.76,-0.6],[0.91,0.8,0.4],[1.02,0.96,1.35],[0.97,0.92,1.9],[0.86,0.86,2.18]], cab:[[0.5,0.76,-0.95],[0.68,1.08,-0.35],[0.7,1.25,0.25],[0.65,1.2,0.75],[0.48,0.9,1.5]]},
+  {name:'Lamborghini', color:0xffd500, price:45000, boost:8, fins:true, wings:true, glow:0xffe600, body:[[0.84,0.3,-2.45],[1.02,0.46,-1.9],[1.1,0.68,-1.15],[1.0,0.64,-0.25],[1.1,0.78,0.85],[1.14,0.9,1.65],[0.96,0.74,2.3]], cab:[[0.46,0.62,-0.95],[0.64,0.94,-0.25],[0.6,1.04,0.35],[0.48,0.82,1.25]]},
+  {name:'Ferrari', color:0xd4001a, price:50000, boost:9, scoop:true, glow:0xff2a00, body:[[0.72,0.38,-2.35],[0.95,0.56,-1.9],[1.04,0.76,-1.25],[0.94,0.7,-0.35],[1.02,0.82,0.75],[1.08,0.92,1.55],[0.92,0.82,2.22]], cab:[[0.48,0.72,-0.95],[0.66,1.04,-0.3],[0.66,1.16,0.3],[0.56,1.04,0.95],[0.42,0.84,1.55]]},
+  {name:'Bugatti', color:0x0055ff, price:150000, boost:14, shark:true, scoop:true, glow:0x2fe6ff, body:[[0.86,0.4,-2.45],[1.04,0.62,-1.9],[1.12,0.8,-1.15],[1.04,0.76,-0.15],[1.12,0.88,0.9],[1.16,0.96,1.72],[1.0,0.84,2.36]], cab:[[0.5,0.74,-0.88],[0.68,1.12,-0.2],[0.66,1.2,0.45],[0.52,0.9,1.3]]},
+  {name:'Audi R8', color:0x9aa4b2, price:38000, boost:7, wings:true, body:[[0.78,0.42,-2.28],[0.96,0.58,-1.85],[1.04,0.76,-1.2],[0.96,0.72,-0.3],[1.02,0.82,0.75],[1.06,0.92,1.55],[0.92,0.82,2.2]], cab:[[0.5,0.74,-0.9],[0.68,1.08,-0.25],[0.66,1.18,0.35],[0.56,1.02,1.0],[0.44,0.86,1.52]]},
+  {name:'Rolls-Royce', color:0x1b1e24, price:120000, boost:6, glow:0xffffff, body:[[0.96,0.82,-2.42],[1.06,0.94,-1.9],[1.06,0.98,-1.0],[1.04,0.96,0.0],[1.04,0.98,0.95],[1.08,1.04,1.65],[1.02,0.96,2.35]], cab:[[0.68,0.94,-0.4],[0.82,1.36,0.2],[0.82,1.42,0.85],[0.78,1.34,1.35],[0.66,1.04,1.8]]},
+  {name:'Mercedes-AMG', color:0x00c896, price:55000, boost:9, fins:true, body:[[0.76,0.44,-2.32],[0.94,0.62,-1.88],[1.02,0.8,-1.2],[0.96,0.76,-0.25],[1.02,0.86,0.75],[1.06,0.94,1.55],[0.92,0.84,2.22]], cab:[[0.5,0.76,-0.85],[0.68,1.1,-0.2],[0.68,1.2,0.4],[0.58,1.06,1.0],[0.46,0.88,1.55]]},
+  {name:'BMW M4', color:0x1a73e8, price:42000, boost:8, scoop:true, body:[[0.82,0.5,-2.28],[0.96,0.68,-1.85],[1.02,0.84,-1.1],[0.96,0.82,-0.1],[0.98,0.86,0.75],[1.04,0.96,1.5],[0.92,0.86,2.2]], cab:[[0.56,0.82,-0.6],[0.72,1.2,0.05],[0.72,1.28,0.6],[0.64,1.16,1.15],[0.52,0.92,1.62]]},
+  {name:'Porsche 911', color:0xff6a13, price:48000, boost:8, wings:true, body:[[0.74,0.46,-2.2],[0.92,0.62,-1.82],[1.0,0.78,-1.15],[0.94,0.76,-0.2],[1.02,0.88,0.8],[1.08,0.96,1.5],[0.92,0.86,2.14]], cab:[[0.5,0.76,-0.75],[0.66,1.12,-0.15],[0.66,1.2,0.4],[0.56,1.04,0.98],[0.44,0.86,1.55]]},
+  {name:'McLaren', color:0x76ff03, price:85000, boost:11, fins:true, shark:true, glow:0x9be32b, body:[[0.78,0.34,-2.38],[0.98,0.52,-1.88],[1.06,0.72,-1.15],[0.96,0.66,-0.25],[1.06,0.8,0.85],[1.12,0.9,1.65],[0.94,0.76,2.28]], cab:[[0.44,0.66,-0.98],[0.62,0.98,-0.25],[0.6,1.08,0.35],[0.46,0.84,1.28]]},
+  {name:'Apex F1', color:0xe94d32, price:12000, boost:4, fins:true, body:[[0.36,0.34,-2.45],[0.46,0.46,-1.8],[0.78,0.66,-1.1],[0.82,0.7,-0.2],[0.8,0.68,0.85],[0.64,0.62,1.7],[0.48,0.54,2.22]], cab:[[0.3,0.58,-0.5],[0.42,0.82,-0.1],[0.42,0.88,0.45],[0.34,0.74,1.15]]},
+  {name:'Valkyrie Hyper', color:0x8e3ccf, price:45000, boost:6, fins:true, scoop:true, glow:0x00e5ff, body:[[0.84,0.32,-2.35],[0.96,0.48,-1.8],[1.04,0.68,-1.1],[0.95,0.66,-0.2],[1.05,0.76,0.85],[1.1,0.88,1.65],[0.92,0.72,2.28]], cab:[[0.48,0.64,-0.95],[0.64,0.96,-0.25],[0.6,1.05,0.35],[0.46,0.82,1.25]]},
+  {name:'Cyberpunk V8', color:0x00e5ff, price:120000, boost:11, fins:true, wings:true, glow:0x2fe6ff, body:[[0.88,0.4,-2.4],[1.04,0.62,-1.85],[1.08,0.78,-1.05],[1.02,0.74,-0.1],[1.08,0.86,0.85],[1.12,0.94,1.65],[1.0,0.84,2.3]], cab:[[0.52,0.74,-0.85],[0.68,1.1,-0.2],[0.66,1.18,0.45],[0.54,0.9,1.25]]}
 ];
 
 const SKINS = [
-  {name:'Factory', price:0}, {name:'Gold', price:3000, c:0xd4a017, metal:1}, {name:'Chrome', price:6000, c:0xdfe6ee, metal:1},
-  {name:'Midnight', price:2000, c:0x0d1030, metal:0.8}, {name:'Lime', price:2000, c:0x8ee000}, {name:'Sunset', price:2500, c:0xff6a13},
-  {name:'Race Stripes', price:4000, art:'stripes'}, {name:'Flames', price:5000, art:'flames'}, {name:'Camo', price:4000, art:'camo'},
-  {name:'Tiger', price:5000, art:'tiger'}, {name:'Galaxy', price:8000, art:'galaxy'}, {name:'Carbon', price:7000, art:'carbon'},
-  {name:'Lightning', price:9000, art:'lightning'}, {name:'Lava', price:12000, art:'lava'}, {name:'Ice Crystal', price:10000, art:'ice'},
-  {name:'Neon Grid', price:14000, art:'grid'}, {name:'Rainbow', price:15000, art:'rainbow'}, {name:'Royal Purple', price:8000, c:0x5b17a8, metal:1}
+  {name:'Factory', price:0, css:'linear-gradient(135deg,#d93025,#ff6a13)'},
+  {name:'Midnight', price:4000, c:0x0d1030, metal:0.8, css:'#0d1030'},
+  {name:'Lime', price:4500, c:0x8ee000, css:'#8ee000'},
+  {name:'Sunset', price:5000, c:0xff6a13, css:'#ff6a13'},
+  {name:'Gold', price:8000, c:0xd4a017, metal:1, css:'linear-gradient(135deg,#ffe866,#d4a017,#9e7100)'},
+  {name:'Camo', price:9000, art:'camo', css:'linear-gradient(135deg,#5b6b3a,#2f3a1f,#8a7a4a)'},
+  {name:'Race Stripes', price:10000, art:'stripes', css:'repeating-linear-gradient(90deg,#f4f4f4 0 18px,#c8102e 18px 26px)'},
+  {name:'Flames', price:12000, art:'flames', css:'linear-gradient(180deg,#15151a,#ff2a00,#ffd000)'},
+  {name:'Tiger', price:13000, art:'tiger', css:'repeating-linear-gradient(45deg,#f28c18 0 12px,#14100c 12px 18px)'},
+  {name:'Chrome', price:15000, c:0xdfe6ee, metal:1, css:'linear-gradient(135deg,#fff,#9aa6b5,#dfe6ee)'},
+  {name:'Carbon', price:16000, art:'carbon', css:'repeating-linear-gradient(45deg,#17191d 0 6px,#3a3f47 6px 12px)'},
+  {name:'Crimson Pulse', price:18000, c:0xff1744, metal:0.9, css:'#ff1744'},
+  {name:'Electric Cyan', price:20000, c:0x00e5ff, metal:0.9, css:'#00e5ff'},
+  {name:'Emerald Chrome', price:22000, c:0x00e676, metal:1, css:'linear-gradient(135deg,#69f0ae,#00c853,#004d40)'},
+  {name:'Royal Purple', price:24000, c:0x5b17a8, metal:1, css:'#5b17a8'},
+  {name:'Galaxy', price:26000, art:'galaxy', css:'linear-gradient(135deg,#120a2e,#8c3cdc,#1e78e6)'},
+  {name:'Lightning', price:28000, art:'lightning', css:'linear-gradient(135deg,#0a1440,#2f9dff,#eaf6ff)'},
+  {name:'Solar Flare', price:30000, c:0xff9100, metal:0.9, css:'linear-gradient(135deg,#ffea00,#ff9100,#dd2c00)'},
+  {name:'Obsidian Matte', price:32000, c:0x14161a, metal:0.2, css:'#14161a'},
+  {name:'Ice Crystal', price:34000, art:'ice', css:'linear-gradient(135deg,#bfe8ff,#46a0e6,#fff)'},
+  {name:'Sakura Pearl', price:36000, c:0xff80ab, metal:0.85, css:'linear-gradient(135deg,#fce4ec,#ff80ab,#c2185b)'},
+  {name:'Lava', price:40000, art:'lava', css:'linear-gradient(135deg,#17100e,#ff3b00,#ffb000)'},
+  {name:'Toxic Acid', price:42000, c:0x76ff03, metal:0.9, css:'linear-gradient(135deg,#ccff90,#76ff03,#33691e)'},
+  {name:'Royal Sapphire', price:45000, c:0x1a237e, metal:1, css:'linear-gradient(135deg,#536dfe,#1a237e,#000051)'},
+  {name:'Neon Grid', price:48000, art:'grid', css:'linear-gradient(135deg,#0b0620,#00f0ff,#ff2bd0)'},
+  {name:'Rainbow', price:55000, art:'rainbow', css:'linear-gradient(90deg,#ff3030,#ff9a00,#ffe600,#32d74b,#1a8cff,#8a3cff)'}
 ];
+
 function skinTexture(art){
   const cv = document.createElement('canvas'); cv.width = cv.height = 256;
   const d = cv.getContext('2d'), rnd = Math.random;
@@ -861,7 +893,10 @@ function friendBoard(){
   title.textContent = list[0].done ? '🏆 ' + list[0].name + ' came first!' : 'Race in progress…';
   $('board').append(title); fillRows($('board'), list);
 }
+let boardTime = 0;
 function liveBoard(){
+  if (performance.now() - boardTime < 250) return;
+  boardTime = performance.now();
   $('live').textContent = ''; if (state === 'race' && board.size) fillRows($('live'), standings());
 }
 function sync(){
@@ -1254,7 +1289,7 @@ function step(dt){
       c.net.age += dt;
       c.x += (c.net.x - c.x) * Math.min(1, 14*dt);
       c.s += (c.net.s - c.s) * Math.min(1, 14*dt);
-      c.v = c.net.v; c.done = c.net.done; c.braking = !!c.net.k;
+      c.v = c.net.v; c.done = c.done || c.net.done; c.braking = !!c.net.k;
       c.lap = Math.min(LAPS, Math.max(1, Math.floor(c.s / LAP_DISTANCE) + 1));
       return;
     }
@@ -1310,9 +1345,11 @@ function draw(){
 
 let last = performance.now(), acc = 0, camX = 0, lapN = 0, lapStart = 0, bestLap = 0;
 let fx = true; try { fx = localStorage.getItem('fx') !== 'off'; } catch (e) {}
+let micOn = false;
+const gameSharpness = () => fx && !micOn ? Math.min(devicePixelRatio, 1.5) : 1;   // lighter while talking
 function applyFx(){
   $('fx').textContent = 'Effects: ' + (fx ? 'on' : 'off');
-  renderer.setPixelRatio(fx ? Math.min(devicePixelRatio, 1.5) : 1); resize();
+  renderer.setPixelRatio(gameSharpness()); resize();
   for (const c of cars) c.headGlow.visible = fx;
 }
 $('fx').onclick = () => { fx = !fx; try { localStorage.setItem('fx', fx ? 'on' : 'off'); } catch (e) {} applyFx(); $('fx').blur(); };
@@ -1349,6 +1386,52 @@ function hud(me){
 }
 
 const LEVEL_GRADS = ['linear-gradient(135deg,#0f2027,#203a43,#2c5364)','linear-gradient(135deg,#2b1055,#7597de)','linear-gradient(135deg,#42275a,#734b6d)','linear-gradient(135deg,#1f1c2c,#928dab)','linear-gradient(135deg,#3a1c71,#d76d77,#ffaf7b)'];
+// ----- Level card artwork: painted in code, different for every level -----
+const artCache = [];
+function cardArt(level){
+  if (artCache[level]) return artCache[level];
+  let seed = level*977;
+  const r = () => (seed = (seed*48271) % 2147483647) / 2147483647;
+  const W = 270, H = 348, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const d = cv.getContext('2d'), t = (level-1) % 6;
+  const box2 = (c,x,y,w,h) => { d.fillStyle = c; d.fillRect(x,y,w,h); };
+  const poly = (c, pts) => { d.fillStyle = c; d.beginPath(); pts.forEach(([x,y],i) => d[i ? 'lineTo' : 'moveTo'](x,y)); d.fill(); };
+  const glow = (x,y,rad,c) => { const g = d.createRadialGradient(x,y,0,x,y,rad); g.addColorStop(0,c); g.addColorStop(1,'transparent'); d.globalCompositeOperation = 'lighter'; box2(g,x-rad,y-rad,rad*2,rad*2); d.globalCompositeOperation = 'source-over'; };
+  const skies = [['#070b26','#7a2a78'],['#3f86d8','#ffd9a0'],['#1c2433','#6a7787'],['#2560b0','#cfe4ff'],['#2a1750','#ff7a33'],['#6f93bd','#eef5ff']];
+  const sky = d.createLinearGradient(0,0,0,190); sky.addColorStop(0,skies[t][0]); sky.addColorStop(1,skies[t][1]);
+  box2(sky,0,0,W,H);
+  if (t === 1 || t === 4) glow(40 + r()*190, 130 + r()*30, 90, '#ffd27a');
+  if (t === 0 || t === 2) for (let x = -10; x < W; x += 24 + r()*16) {
+    const w = 22 + r()*18, h = 50 + r()*100; box2('#0c1124', x, 190-h, w, h);
+    for (let y = 196-h; y < 184; y += 11) for (let k = x+4; k < x+w-4; k += 9) if (r() < 0.35) box2(r() < 0.7 ? '#ffd27a' : '#6fe6ff', k, y, 4, 5);
+  } else for (let x = -60; x < W; x += 55 + r()*40) {
+    const h = t === 1 ? 30 + r()*30 : 60 + r()*70;
+    poly(['','#4d8a3a','','#4a5a6a','#3a2440','#9fb2c8'][t], [[x,190],[x+70,190-h],[x+140,190]]);
+    if (t === 3 || t === 5) poly('#fff', [[x+70,190-h],[x+52,190-h*0.74],[x+66,190-h*0.8],[x+88,190-h*0.74]]);
+  }
+  box2(['#12261c','#4f8f35','#1b2c26','#3f5a30','#1f5f82','#dfe8f2'][t], 0, 188, W, H-188);
+  if (t === 4) for (let i = 0; i < 40; i++) box2('rgba(255,170,90,.5)', r()*W, 192 + r()*50, 8 + r()*24, 2);
+  poly('#23262e', [[112,188],[158,188],[320,H],[-50,H]]);
+  for (let y = 196; y < H; y += (y-180)*0.55) box2('#f2f2f2', 134 - (y-188)*0.012, y, 2 + (y-188)*0.035, (y-180)*0.25);
+  for (let i = 0; i < 6; i++) { const y = 188 + i*i*3, off = 30 + i*i*5; for (const x of [135-off, 135+off]) { box2('#889', x, y-40-i*9, 2, 40+i*9); glow(x, y-40-i*9, 8+i*4, '#ffce7a'); } }
+  const colours = ['#e0202a','#1a73e8','#ffb400','#17b866','#9a3fe0','#f4f4f4','#ff5a00','#00c8d8'];
+  const car = (x, y, k, colour) => {
+    glow(x, y+14*k, 70*k, 'rgba(255,255,255,.12)');
+    box2('#08090c', x-46*k, y, 18*k, 24*k); box2('#08090c', x+28*k, y, 18*k, 24*k);
+    poly(colour, [[x-50*k,y+12*k],[x-46*k,y-10*k],[x-30*k,y-16*k],[x+30*k,y-16*k],[x+46*k,y-10*k],[x+50*k,y+12*k]]);
+    poly('#101a2c', [[x-28*k,y-16*k],[x-17*k,y-34*k],[x+17*k,y-34*k],[x+28*k,y-16*k]]);
+    box2('rgba(255,255,255,.35)', x-40*k, y-11*k, 80*k, 2*k); box2('#0b0d12', x-26*k, y+2*k, 52*k, 8*k);
+    for (const side of [-1,1]) { box2('#fff', x+side*36*k-8*k, y-5*k, 16*k, 4*k); glow(x+side*36*k, y-3*k, 24*k, '#cfe8ff'); }
+  };
+  const first = Math.floor(r()*colours.length);
+  car(70 + r()*30, 232, 0.6, colours[(first+3) % colours.length]);
+  car(190 - r()*20, 222, 0.5, colours[(first+5) % colours.length]);
+  car(135 + (r()-0.5)*50, 280, 1.15, colours[first]);
+  if (t === 2) { d.strokeStyle = 'rgba(200,220,255,.45)'; for (let i = 0; i < 130; i++) { const x = r()*W, y = r()*H; d.beginPath(); d.moveTo(x,y); d.lineTo(x-4,y+14); d.stroke(); } }
+  if (t === 5) for (let i = 0; i < 110; i++) box2('rgba(255,255,255,.9)', r()*W, r()*H, 2, 2);
+  const shade = d.createLinearGradient(0,H-90,0,H); shade.addColorStop(0,'transparent'); shade.addColorStop(1,'rgba(0,0,0,.85)'); box2(shade,0,H-90,W,90);
+  return artCache[level] = cv.toDataURL('image/jpeg', 0.85);
+}
 function renderLevelCarousels(){
   ['lvl-carousel','menu-lvl-carousel'].forEach(id => {
     const el = $(id); if (!el) return; el.innerHTML = '';
@@ -1356,7 +1439,7 @@ function renderLevelCarousels(){
       const diff = levelDifficulty(lvl), locked = lvl > unlockedLevel;
       const card = document.createElement('div');
       card.className = 'lvl-card' + (locked ? ' locked' : '') + (lvl === currentLevel ? ' active' : '');
-      card.innerHTML = `<div class="lvl-card-bg" style="background:${LEVEL_GRADS[(lvl-1)%LEVEL_GRADS.length]}"></div><div class="lvl-ribbon">LEVEL ${lvl}</div>${locked?'<div class="lvl-lock"><div class="lvl-lock-circle">🔒</div></div>':''}<div class="lvl-info"><span class="diff" style="color:${diff.color}">${diff.label} · ${themeOf(lvl).name}</span><span class="rew">🪙 +${diff.reward.toLocaleString()}</span></div>`;
+      card.innerHTML = `<div class="lvl-card-bg" style="background:url(${cardArt(lvl)}) center/cover"></div><div class="lvl-ribbon">LEVEL ${lvl}</div>${locked?'<div class="lvl-lock"><div class="lvl-lock-circle">🔒</div></div>':''}<div class="lvl-info"><span class="diff" style="color:${diff.color}">${diff.label} · ${themeOf(lvl).name}</span><span class="rew">🪙 +${diff.reward.toLocaleString()}</span></div>`;
       if (!locked) card.onclick = () => { currentLevel = lvl; saveProgress(); renderLevelCarousels(); if (id === 'menu-lvl-carousel') showTab('garage'); else start(); };
       el.append(card);
     }
@@ -1590,14 +1673,16 @@ function renderCarsTab(){
   if (mg) {
     mg.innerHTML = MODELS.map((m, i) => {
       const owned = ownedModels.includes(i), active = myModel === i;
-      return `<div class="shop-item ${active?'active-model':''}"><h4>${m.name}</h4><p>${owned?'OWNED':'🪙 '+m.price.toLocaleString()}</p><button type="button" onclick="${owned?`wearModel(${i})`:`buyModel(${i})`}">${active?'EQUIPPED':owned?'EQUIP':'BUY'}</button></div>`;
+      const thumb = modelThumbs[i] || '';
+      return `<div class="shop-item ${active?'active-model':''}">${thumb ? `<img class="car-thumb" src="${thumb}" alt="${m.name}">` : `<div class="car-thumb" style="height:78px;background:#101626;border-radius:4px;margin-bottom:6px"></div>`}<h4>${m.name}</h4><p>${owned?'OWNED':'🪙 '+m.price.toLocaleString()}</p><button type="button" onclick="${owned?`wearModel(${i})`:`buyModel(${i})`}">${active?'EQUIPPED':owned?'EQUIP':'BUY'}</button></div>`;
     }).join('');
   }
   const sg = $('skin-grid');
   if (sg) {
     sg.innerHTML = SKINS.map((s, i) => {
       const owned = ownedSkins.includes(i), active = mySkin === i;
-      return `<div class="shop-item ${active?'active-model':''}"><h4>${s.name}</h4><p>${owned?'OWNED':'🪙 '+s.price.toLocaleString()}</p><button type="button" onclick="${owned?`wearSkin(${i})`:`buySkin(${i})`}">${active?'EQUIPPED':owned?'EQUIP':'BUY'}</button></div>`;
+      const sw = s.css || (typeof s.c === 'number' ? '#' + s.c.toString(16).padStart(6, '0') : '#444');
+      return `<div class="shop-item ${active?'active-model':''}"><div class="skin-swatch" style="background:${sw}"></div><h4>${s.name}</h4><p>${owned?'OWNED':'🪙 '+s.price.toLocaleString()}</p><button type="button" onclick="${owned?`wearSkin(${i})`:`buySkin(${i})`}">${active?'EQUIPPED':owned?'EQUIP':'BUY'}</button></div>`;
     }).join('');
   }
 }
@@ -1605,6 +1690,7 @@ function wearModel(i){ myModel = i; try { localStorage.setItem('hs-wear', JSON.s
 function buyModel(i){ const m = MODELS[i]; if (!m || ownedModels.includes(i)) return; if (coins < m.price) { $('msg').textContent = 'Not enough coins!'; return; } coins -= m.price; ownedModels.push(i); try { localStorage.setItem('hs-models', JSON.stringify(ownedModels)); } catch (e) {} saveProgress(); wearModel(i); }
 function wearSkin(i){ mySkin = i; try { localStorage.setItem('hs-wear', JSON.stringify([myModel, mySkin])); } catch (e) {} applyLooks(); renderCarsTab(); }
 function buySkin(i){ const s = SKINS[i]; if (!s || ownedSkins.includes(i)) return; if (coins < s.price) { $('msg').textContent = 'Not enough coins!'; return; } coins -= s.price; ownedSkins.push(i); try { localStorage.setItem('hs-skins', JSON.stringify(ownedSkins)); } catch (e) {} saveProgress(); wearSkin(i); }
+let modelThumbs = [];
 function makeThumbs(){
   try {
     const studio = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1.8, 0.1, 50);
@@ -1613,13 +1699,17 @@ function makeThumbs(){
     studio.add(new THREE.HemisphereLight(0xffffff, 0x333333, 1));
     const ratio = renderer.getPixelRatio();
     renderer.setPixelRatio(1); renderer.setSize(240, 134, false);
+    modelThumbs = MODELS.map((m, i) => {
+      const car = makeCar(m.color || 0x2fe6ff, 0, i); studio.add(car.g); renderer.render(studio, cam);
+      const url = renderer.domElement.toDataURL(); studio.remove(car.g); return url;
+    });
     COLOURS.forEach(([, hex], i) => {
       const car = makeCar(hex, 0, myModel); studio.add(car.g); renderer.render(studio, cam);
       const img = $('cards').children[i] && $('cards').children[i].querySelector('img');
       if (img) img.src = renderer.domElement.toDataURL();
       studio.remove(car.g);
     });
-    renderer.setPixelRatio(ratio); resize();
+    renderer.setPixelRatio(ratio); resize(); renderCarsTab();
   } catch (e) {}
 }
 function frame(now){
@@ -1724,8 +1814,10 @@ function getSilentStream(){
   } catch (e) { silentStream = null; }
   return silentStream;
 }
+// smaller voice data: low bitrate, and almost nothing is sent while you are silent
+const lightVoice = sdp => sdp.replace('useinbandfec=1', 'useinbandfec=1;usedtx=1;maxaveragebitrate=20000');
 function hearCall(call){
-  try { call.answer(micStream || getSilentStream() || undefined); } catch (e) {}
+  try { call.answer(undefined, {sdpTransform:lightVoice}); } catch (e) {}
   call.on('stream', stream => {
     let a = hearing.get(call.peer);
     if (!a) { a = new Audio(); a.autoplay = true; a.playsInline = true; hearing.set(call.peer, a); }
@@ -1738,19 +1830,19 @@ function voiceTick(){
   if (!room || !peer) { if (micStream) stopMic(); hearing.forEach(a => a.srcObject = null); hearing.clear(); return; }
   const others = room.peers().filter(p => !p.sameTab).map(p => p.peer);
   talking.forEach((call, id) => { const st = call.peerConnection && call.peerConnection.connectionState; if (!others.includes(id) || st === 'failed' || st === 'closed') { call.close(); talking.delete(id); } });
-  const out = micStream || getSilentStream();
-  if (out) for (const id of others) if (!talking.has(id)) { try { const call = peer.call(id, out); if (call) talking.set(id, call); } catch (e) {} }
+  const out = micStream;
+  if (out) for (const id of others) if (!talking.has(id)) { try { const call = peer.call(id, out, {sdpTransform:lightVoice}); if (call) talking.set(id, call); } catch (e) {} }
 }
 function stopMic(){
   talking.forEach(call => { try { call.close(); } catch (e) {} }); talking.clear();
   if (micStream) micStream.getTracks().forEach(t => t.stop());
-  micStream = null; $('mic').textContent = '🎤 Mic off'; $('mic').setAttribute('aria-pressed','false'); $('mic').classList.add('muted');
+  micStream = null; micOn = false; renderer.setPixelRatio(gameSharpness()); resize(); $('mic').textContent = '🎤 Mic off'; $('mic').setAttribute('aria-pressed','false'); $('mic').classList.add('muted');
 }
 $('mic').onclick = async () => {
   $('mic').blur(); if (micStream) { stopMic(); return; } $('mic').textContent = '🎤 Asking…';
   try {
-    micStream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true}});
-    $('mic').textContent = '🎤 Mic on'; $('mic').setAttribute('aria-pressed','true'); $('mic').classList.remove('muted'); voiceTick();
+    micStream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1}});
+    $('mic').textContent = '🎤 Mic on'; $('mic').setAttribute('aria-pressed','true'); $('mic').classList.remove('muted'); micOn = true; renderer.setPixelRatio(gameSharpness()); resize(); voiceTick();
   } catch (e) { $('mic').textContent = '🎤 Mic blocked'; $('mic').classList.add('muted'); }
 };
 $('spk').onclick = () => {
